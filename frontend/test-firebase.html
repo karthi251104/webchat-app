@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Firebase Test</title>
+</head>
+
+<body>
+    <h1>Firebase Configuration Test</h1>
+    <div id="status">Testing...</div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0juxoS1CgGXHYBclLfyqzj-STsK26Upw",
+            authDomain: "dev2-tester.firebaseapp.com",
+            projectId: "dev2-tester",
+            storageBucket: "dev2-tester.firebasestorage.app",
+            messagingSenderId: "1070500230100",
+            appId: "1:1070500230100:web:f5130aaf875d12565b1c41"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const auth = getAuth(app);
+            document.getElementById('status').innerHTML = '✅ Firebase initialized successfully!<br>Auth: ' + (auth ? 'OK' : 'FAILED');
+            console.log('Firebase App:', app);
+            console.log('Firebase Auth:', auth);
+        } catch (error) {
+            document.getElementById('status').innerHTML = '❌ Error: ' + error.message;
+            console.error('Firebase Error:', error);
+        }
+    </script>
+</body>
+
+</html>
