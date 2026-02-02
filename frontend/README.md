@@ -1,16 +1,46 @@
-# React + Vite
+# WebChat Application - Running Instructions
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Follow these steps to run the application in your terminal. You will need **4 separate terminal tabs**.
 
-Currently, two official plugins are available:
+## 1. Start the Database (MongoDB)
+Ensure MongoDB is running on port 27017:
+```bash
+# If using a local service
+sudo service mongodb start
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+# If using Docker
+docker start mongodb
+```
 
-## React Compiler
+## 2. Start the Backend
+Open **Terminal Tab 2** and run:
+```bash
+cd ~/Downloads/webchat/test2/backend
+npm run dev
+```
+*Port: 3000*
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 3. Start the Frontend
+Open **Terminal Tab 3** and run:
+```bash
+cd ~/Downloads/webchat/test2/frontend
+npm run dev
+```
+*Port: 5173*
 
-## Expanding the ESLint configuration
+## 4. Public Access (ngrok)
+To use the app on your phone, open **Terminal Tab 4**:
+```bash
+cd ~/Downloads/webchat/test2/frontend
+ngrok http 5173
+```
+Copy the **https://...ngrok-free.dev** link and open it in your phone's browser!
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+
+## ⚙️ Configuration Reminder
+For the app to communicate correctly:
+1. Open `frontend/.env`
+2. Ensure `VITE_API_BASE` is set.
+   - For local use: `VITE_API_BASE=http://localhost:3000`
+   - For mobile/ngrok use: Set this to your **Backend's** public URL if using one.

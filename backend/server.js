@@ -799,9 +799,61 @@ app.post("/send-chat-message", async (req, res) => {
       message: chatMessage
     });
   }
+});
+
+// Get favorite vets for a farmer
+app.get("/favorite-vets", async (req, res) => {
+  const { phone } = req.query;
+  const user = await User.findOne({ phone });
+
+  if (!user) {
+    return res.json({ success: false, favorites: [] });
+  }
+
+  const favoritePhones = user.favoriteVets || [];
+  if (favoritePhones.length === 0) {
+    return res.json({ success: true, favorites: [] });
+  }
+
+  // Fetch details for each favorite vet
+  const vets = await User.find({ phone: { $in: favoritePhones } });
+
+  const favorites = vets.map(vet => ({
+    phone: vet.phone,
+    name: vet.name,
+    totalConsultations: vet.totalConsultations,
+    totalEarnings: vet.totalEarnings
+  }));
+
+  res.json({ success: true, favorites });
+});
+
+app.post("/remove-favorite", async (req, res) => {
+  const { farmerPhone, vetPhone } = req.body;
+
+  await User.updateOne(
+    { phone: farmerPhone },
+    { $pull: { favoriteVets: vetPhone } }
+  );
 
   res.json({ success: true });
 });
+
+app.get("/vet-analytics", async (req, res) => {
+  const { phone } = req.query;
+  const user = await User.findOne({ phone });
+
+  if (!user) {
+    return res.json({ success: false });
+  }
+
+  res.json({
+    success: true,
+    totalConsultations: user.totalConsultations || 0,
+    totalEarnings: user.totalEarnings || 0
+  });
+});
+
 
 app.post("/end-chat", async (req, res) => {
   const { requestId } = req.body;

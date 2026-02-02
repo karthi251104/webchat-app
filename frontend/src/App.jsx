@@ -666,7 +666,7 @@ export default function App() {
       setMenuView(type === "cattle" ? "list_cattle" : "list_vet");
     } catch (error) {
       console.error('Error fetching requests:', error);
-      alert('Failed to load requests. Please try again.');
+      alert(`Failed to load requests: ${error.message}`);
     }
   }
 

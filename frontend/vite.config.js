@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0', // Listen on all network interfaces
     port: 5173,
+    allowedHosts: true,
     proxy: {
       '/check': {
         target: 'http://localhost:3000',
@@ -84,6 +85,22 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/media': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/approved-requests': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/favorite-vets': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/remove-favorite': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/vet-analytics': {
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
