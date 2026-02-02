@@ -16,12 +16,13 @@ const io = socketIO(server, {
     credentials: true
   }
 });
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 /* ======================
    MongoDB Setup
 ====================== */
-mongoose.connect("mongodb://127.0.0.1:27017/whatsapp_bot");
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/whatsapp_bot";
+mongoose.connect(MONGODB_URI);
 
 const userSchema = new mongoose.Schema({
   phone: String,
