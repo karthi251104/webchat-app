@@ -70,7 +70,7 @@ function showBrowserNotification(title, options = {}) {
 
 function resolveMediaUrl(url) {
   if (!url) return "";
-  if (url.startsWith("http")) return url;
+  if (url.startsWith("http") || url.startsWith("blob")) return url;
   return `${API_BASE}${url}`;
 }
 
@@ -177,6 +177,7 @@ export default function App() {
   const [pendingPayment, setPendingPayment] = useState(null);
   const [highlightRequestId, setHighlightRequestId] = useState(null);
   const [singleVetRequest, setSingleVetRequest] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false); // Fix double submission
 
   const [activeChat, setActiveChat] = useState(null);
   const [chatMessages, setChatMessages] = useState([]);
@@ -594,14 +595,22 @@ export default function App() {
   }
 
   async function submitVetRequest() {
-    const data = await apiFetch("/request/veterinarian", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, ...vetData })
-    });
-    alert(`✅ Veterinarian request submitted! Request ID: ${data.requestId}`);
-    setVetData({});
-    loadMenu();
+    if (isSubmitting) return; // Prevent double click
+    setIsSubmitting(true);
+    try {
+      const data = await apiFetch("/request/veterinarian", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, ...vetData })
+      });
+      alert(`✅ Veterinarian request submitted! Request ID: ${data.requestId}`);
+      setVetData({});
+      loadMenu();
+    } catch (e) {
+      alert("Failed to submit request.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function listRequests(type, page = 0) {
@@ -842,47 +851,93 @@ export default function App() {
   }
 
   async function loadChatMessages(requestId) {
+    console.log(`📥 loading chat messages for request: ${requestId}`);
     const data = await apiFetch(`/chat-messages?requestId=${requestId}`);
+    console.log("📥 received chat messages:", data);
     setChatMessages(data.messages || []);
   }
 
   async function sendChatMessage() {
-    if (!chatText.trim()) return;
+    const textToSend = chatText.trim();
+    if (!textToSend) return;
+
+    // Optimistically clear the input immediately
+    setChatText("");
+
+    // NEW: Optimistically add message to list
+    const optimisticMessage = {
+      senderPhone: phone,
+      messageText: textToSend,
+      timestamp: new Date().toISOString(),
+      mediaUrl: null,
+      mediaType: null
+    };
+    setChatMessages((prev) => [...prev, optimisticMessage]);
+
     try {
+      console.log("📤 Sending chat message:", textToSend);
       await apiFetch("/send-chat-message", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           requestId: activeChat.requestId,
           senderPhone: phone,
-          messageText: chatText.trim()
+          messageText: textToSend
         })
       });
-      setChatText("");
+      console.log("✅ Message sent successfully");
+      // Fetch latest to ensure consistency (and get real DB timestamps/IDs)
       loadChatMessages(activeChat.requestId);
     } catch (err) {
-      alert("Failed to send message. This chat may have been ended.");
-      loadMenu();
+      console.error("❌ Error sending message:", err);
+      // Restore text if send fails and remove optimistic message
+      setChatText(textToSend);
+      setChatMessages((prev) => prev.filter((m) => m !== optimisticMessage));
+      alert("Failed to send message. Please try again.");
     }
   }
 
   async function sendChatMedia(type, file) {
     if (!file) return;
-    const formData = new FormData();
-    formData.append("file", file);
-    const uploadData = await apiFetch("/upload-media", { method: "POST", body: formData });
-    await apiFetch("/send-chat-message", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        requestId: activeChat.requestId,
-        senderPhone: phone,
-        messageText: file.name,
-        mediaUrl: uploadData.mediaUrl,
-        mediaType: type
-      })
-    });
-    loadChatMessages(activeChat.requestId);
+
+    // Create a local preview URL
+    const localPreviewUrl = URL.createObjectURL(file);
+
+    // NEW: Optimistically add message to list
+    const optimisticMessage = {
+      senderPhone: phone,
+      messageText: file.name,
+      timestamp: new Date().toISOString(),
+      mediaUrl: localPreviewUrl,
+      mediaType: type,
+      isOptimistic: true // Flag to identify local vs server messages
+    };
+
+    setChatMessages((prev) => [...prev, optimisticMessage]);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const uploadData = await apiFetch("/upload-media", { method: "POST", body: formData });
+
+      await apiFetch("/send-chat-message", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requestId: activeChat.requestId,
+          senderPhone: phone,
+          messageText: file.name,
+          mediaUrl: uploadData.mediaUrl,
+          mediaType: type
+        })
+      });
+      loadChatMessages(activeChat.requestId);
+    } catch (err) {
+      console.error("❌ Error sending media:", err);
+      // Remove optimistic message on failure
+      setChatMessages((prev) => prev.filter((m) => m !== optimisticMessage));
+      alert("Failed to send media. Please try again.");
+    }
   }
 
   async function startVoiceRecording() {
@@ -914,6 +969,7 @@ export default function App() {
       };
 
       mediaRecorder.onstop = async () => {
+        setIsRecording(false); // Update UI immediately
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const audioFile = new File([audioBlob], 'voice-message.webm', { type: 'audio/webm' });
 
@@ -922,7 +978,6 @@ export default function App() {
 
         // Send the audio
         await sendChatMedia('audio', audioFile);
-        setIsRecording(false);
       };
 
       mediaRecorder.start();
@@ -1037,6 +1092,7 @@ export default function App() {
       <Dashboard
         user={user}
         userRole={userRole}
+        isSubmitting={isSubmitting} // Pass to Dashboard
         notifications={notifications}
         pendingPayment={pendingPayment}
         highlightRequestId={highlightRequestId}

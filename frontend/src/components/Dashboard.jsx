@@ -63,7 +63,8 @@ export default function Dashboard({
   Analytics,
   FavoriteVets,
   addToFavorites,
-  requestFromFavorite
+  requestFromFavorite,
+  isSubmitting
 }) {
   const messagesEndRef = useRef(null);
 
@@ -250,7 +251,9 @@ export default function Dashboard({
                   </div>
                 </div>
               )}
-              <button onClick={submitVetRequest}>Submit Request</button>
+              <button onClick={submitVetRequest} disabled={isSubmitting}>
+                {isSubmitting ? "Submitting..." : "Submit Request"}
+              </button>
             </div>
           )}
 
@@ -544,6 +547,11 @@ export default function Dashboard({
                       </div>
                     );
                   })}
+                  {chatMessages.length === 0 && (
+                    <div style={{ textAlign: "center", padding: "20px", color: "#666" }}>
+                      <p>No messages yet. Start the conversation!</p>
+                    </div>
+                  )}
                   <div ref={messagesEndRef} />
                 </div>
                 <div className="input-area">
@@ -612,11 +620,8 @@ export default function Dashboard({
                   ) : (
                     <button
                       className="voice-btn"
-                      onMouseDown={startVoiceRecording}
-                      onMouseUp={stopVoiceRecording}
-                      onTouchStart={startVoiceRecording}
-                      onTouchEnd={stopVoiceRecording}
-                      title="Hold to record voice"
+                      onClick={isRecording ? stopVoiceRecording : startVoiceRecording}
+                      title={isRecording ? "Click to stop and send" : "Click to record voice"}
                     >
                       {isRecording ? '🔴' : '🎤'}
                     </button>
